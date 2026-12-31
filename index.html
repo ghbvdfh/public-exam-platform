@@ -34,6 +34,9 @@ label{font-weight:bold}
 .application{border:1px solid #dce9df;padding:15px;border-radius:10px;margin:12px 0}
 footer{text-align:center;padding:25px;color:#667}
 small{color:#64766a}
+#fileViewer{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px}
+#fileViewer .viewer-panel{background:#fff;color:#183047;width:100%;max-width:850px;max-height:92vh;overflow:auto;border-radius:12px;padding:15px}
+#viewerContent img{display:block;margin:12px auto;max-width:100%;max-height:72vh;object-fit:contain}
 </style>
 </head>
 <body>
@@ -153,8 +156,8 @@ small{color:#64766a}
 </div>
 </section>
 
-<div id="fileViewer" class="hidden" style="position:fixed;inset:0;background:#000b;z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px">
-  <div style="background:white;width:100%;max-width:800px;max-height:90vh;overflow:auto;border-radius:12px;padding:15px">
+<div id="fileViewer" class="hidden" role="dialog" aria-modal="true" aria-labelledby="viewerTitle">
+  <div class="viewer-panel">
     <div class="row">
       <h3 id="viewerTitle">عرض الملف</h3>
       <button type="button" class="danger" onclick="closeFileViewer()">إغلاق</button>
@@ -190,6 +193,7 @@ let currentUser = null;
 let currentRole = 'student';
 let currentFees = {};
 let chosenCertificate = 'ninth';
+let activePreviewUrl = null;
 
 const $ = id => document.getElementById(id);
 
@@ -243,6 +247,7 @@ async function signIn(){
  await refreshSession();
 }
 async function signOut(){
+ closeFileViewer();
  await db.auth.signOut();
  currentUser=null;currentRole='student';showHome();
 }
@@ -405,6 +410,9 @@ async function loadAdminFees(){
   });
  }catch(e){box.textContent='تعذر تحميل الرسوم: '+e.message;}
 }
+
+/* معاينة الملفات: نحول رابط Supabase إلى Blob محلي داخل الصفحة،
+   حتى لا ينتقل المتصفح إلى موقع التخزين عند الضغط على زر العرض. */
 async function signedLink(path){
  if(!path)throw new Error('مسار الملف غير موجود');
  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,300);
@@ -415,28 +423,45 @@ async function signedLink(path){
 function closeFileViewer(){
  $('fileViewer').classList.add('hidden');
  $('viewerContent').innerHTML='';
+ if(activePreviewUrl){
+  URL.revokeObjectURL(activePreviewUrl);
+  activePreviewUrl=null;
+ }
 }
 async function openFileViewer(path,name){
  const viewer=$('fileViewer');
  const content=$('viewerContent');
+ closeFileViewer();
  $('viewerTitle').textContent=name;
  viewer.classList.remove('hidden');
  content.textContent='جارٍ تحميل الملف...';
  try{
   const url=await signedLink(path);
+  const response=await fetch(url,{method:'GET',mode:'cors',cache:'no-store'});
+  if(!response.ok)throw new Error('تعذر تنزيل الملف من التخزين (HTTP '+response.status+').');
+  const blob=await response.blob();
+  if(!blob.type.startsWith('image/'))throw new Error('الملف المحفوظ ليس صورة قابلة للعرض.');
+  activePreviewUrl=URL.createObjectURL(blob);
   const img=document.createElement('img');
-  img.src=url;
   img.alt=name;
-  img.style.cssText='max-width:100%;max-height:70vh;object-fit:contain';
+  img.src=activePreviewUrl;
   img.onerror=()=>{
-   content.textContent='تعذر تحميل الصورة. تحقق من صلاحيات الوصول إلى الملف.';
+   content.textContent='تعذر عرض الصورة داخل المنصة.';
+   if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}
   };
   content.innerHTML='';
   content.appendChild(img);
  }catch(err){
-  content.textContent='تعذر فتح الملف: '+err.message;
+  content.textContent='تعذر فتح الملف: '+(err.message||'خطأ غير معروف');
  }
 }
+$('fileViewer').addEventListener('click',e=>{
+ if(e.target===$('fileViewer'))closeFileViewer();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('fileViewer').classList.contains('hidden'))closeFileViewer();
+});
+
 async function loadAdminApplications(){
  const box=$('adminApplications');box.textContent='جارٍ تحميل الطلبات...';
  const {data,error}=await db.from('applications').select('*').order('created_at',{ascending:false});
@@ -454,7 +479,7 @@ async function loadAdminApplications(){
    if(!path)continue;
    const b=document.createElement('button');b.className='secondary';b.textContent='عرض '+name;
    b.type='button';
-   b.onclick=()=>openFileViewer(path,'عرض '+name);
+   b.addEventListener('click',()=>openFileViewer(path,'عرض '+name));
    div.appendChild(b);
   }
   const reason=document.createElement('textarea');reason.placeholder='سبب الرفض (عند الرفض)';reason.value=a.rejection_reason||'';
