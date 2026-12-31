@@ -1,46 +1,329 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>منصة الامتحانات العامة</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#183047}
-header{background:#123b59;color:white;padding:25px;text-align:center}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f2f8f4;
+ color:#183047;
+}
+header{
+ background:#12613e;
+ color:white;
+ text-align:center;
+ padding:28px 15px;
+}
 header h1{margin:0 0 10px}
-main{max-width:900px;margin:35px auto;padding:15px}
-.welcome{text-align:center;margin-bottom:30px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
-.card{background:white;padding:25px;border-radius:14px;text-align:center;box-shadow:0 3px 12px #0001}
-.card h2{color:#176b70}
-button{background:#176b70;color:white;border:0;padding:12px 25px;border-radius:8px;font-size:16px;cursor:pointer}
-footer{text-align:center;padding:25px;color:#667}
+main{
+ max-width:850px;
+ margin:25px auto;
+ padding:15px;
+}
+.welcome{text-align:center;margin-bottom:25px}
+.cards{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:18px;
+}
+.card{
+ background:white;
+ border-radius:14px;
+ padding:25px;
+ text-align:center;
+ box-shadow:0 3px 12px #0001;
+}
+.card h2{color:#16834a}
+button{
+ background:#16834a;
+ color:white;
+ border:0;
+ padding:13px 22px;
+ border-radius:8px;
+ font-size:16px;
+ cursor:pointer;
+}
+button:hover{background:#105e36}
+#registration{
+ display:none;
+ background:white;
+ max-width:650px;
+ margin:25px auto;
+ padding:22px;
+ border-radius:14px;
+ box-shadow:0 3px 15px #0001;
+}
+input,select{
+ width:100%;
+ padding:12px;
+ margin:8px 0 17px;
+ border:1px solid #ccd8d0;
+ border-radius:7px;
+ font-size:15px;
+ background:#fff;
+}
+label{font-weight:bold}
+.section-title{
+ color:#12613e;
+ border-bottom:1px solid #dce9df;
+ padding-bottom:10px;
+ margin-top:25px;
+}
+.file-box{
+ background:#f4faf5;
+ border:1px solid #dce9df;
+ padding:12px;
+ border-radius:8px;
+ margin:12px 0;
+}
+.note{
+ color:#64766a;
+ font-size:13px;
+}
+.submit-btn{width:100%;margin-top:20px}
+#formMessage{
+ text-align:center;
+ font-weight:bold;
+ color:#12613e;
+}
+footer{
+ text-align:center;
+ padding:25px;
+ color:#667;
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>منصة الامتحانات العامة</h1>
 <p>منصتك الإلكترونية لتسجيل ومتابعة طلبات الامتحانات</p>
 </header>
+
 <main>
+
 <section class="welcome">
 <h2>أهلاً بكم في منصة الامتحانات العامة</h2>
-<p>اختر نوع الشهادة للبدء بالتسجيل.</p>
+<p>يرجى اختيار نوع الشهادة للبدء بالتسجيل.</p>
 </section>
+
 <section class="cards">
+
 <div class="card">
 <h2>شهادة التعليم الأساسي</h2>
-<p>التسجيل ومتابعة طلبات طلاب التاسع.</p>
-<button onclick="alert('سيتم تفعيل التسجيل بعد ربط قاعدة البيانات')">التسجيل</button>
+<p>التسجيل لطلاب التاسع.</p>
+<button type="button" onclick="openRegistration('التاسع')">
+التسجيل
+</button>
 </div>
+
 <div class="card">
 <h2>الشهادة الثانوية</h2>
-<p>التسجيل ومتابعة طلبات طلاب البكالوريا.</p>
-<button onclick="alert('سيتم تفعيل التسجيل بعد ربط قاعدة البيانات')">التسجيل</button>
+<p>التسجيل لطلاب البكالوريا.</p>
+<button type="button" onclick="openRegistration('البكالوريا')">
+التسجيل
+</button>
 </div>
+
 </section>
+
+<section id="registration">
+
+<h2 id="formTitle">استمارة التسجيل</h2>
+
+<form id="studentForm">
+
+<h3 class="section-title">أولاً: البيانات الشخصية</h3>
+
+<label for="certificate">نوع الشهادة</label>
+<select id="certificate" required onchange="updateFiles()">
+<option value="التاسع">التاسع</option>
+<option value="البكالوريا">البكالوريا</option>
+</select>
+
+<label for="studentName">الاسم الثلاثي</label>
+<input id="studentName" type="text" required
+placeholder="أدخل الاسم الثلاثي">
+
+<label for="motherName">اسم الأم</label>
+<input id="motherName" type="text" required
+placeholder="أدخل اسم الأم">
+
+<label for="birthDate">تاريخ الميلاد</label>
+<input id="birthDate" type="date" required>
+
+<label for="governorate">المحافظة</label>
+<input id="governorate" type="text" required
+placeholder="أدخل المحافظة">
+
+<label for="city">المدينة أو المنطقة</label>
+<input id="city" type="text" required
+placeholder="أدخل المدينة أو المنطقة">
+
+<label for="phone">رقم الهاتف</label>
+<input id="phone" type="tel" required
+placeholder="رقم الهاتف">
+
+<label for="email">البريد الإلكتروني (اختياري)</label>
+<input id="email" type="email"
+placeholder="البريد الإلكتروني">
+
+<h3 class="section-title">ثانياً: المستندات المطلوبة</h3>
+
+<div class="file-box">
+<label for="idFront">صورة الهوية - الوجه الأول</label>
+<input id="idFront" type="file"
+accept="image/jpeg,image/png,image/webp" required>
+</div>
+
+<div class="file-box">
+<label for="idBack">صورة الهوية - الوجه الثاني</label>
+<input id="idBack" type="file"
+accept="image/jpeg,image/png,image/webp" required>
+</div>
+
+<div class="file-box">
+<label for="personalPhoto">الصورة الشخصية</label>
+<input id="personalPhoto" type="file"
+accept="image/jpeg,image/png,image/webp" required>
+</div>
+
+<div class="file-box" id="certificateBox" style="display:none">
+<label for="schoolCertificate">
+شهادة التعليم الأساسي (التاسع)
+</label>
+<input id="schoolCertificate" type="file"
+accept="image/jpeg,image/png,image/webp">
+</div>
+
+<p class="note">
+الصور بصيغ JPG أو PNG أو WEBP، والحد الأقصى 5 ميغابايت لكل صورة.
+</p>
+
+<h3 class="section-title">ثالثاً: الرسوم والدفع</h3>
+
+<label for="paymentAmount">رسوم التسجيل</label>
+<input id="paymentAmount" type="text"
+value="تحدد الرسوم من إدارة المنصة" readonly>
+
+<label for="paymentMethod">طريقة الدفع</label>
+<select id="paymentMethod" required>
+<option value="">اختر طريقة الدفع</option>
+<option value="شام كاش">شام كاش</option>
+<option value="دفع نقدي">دفع نقدي</option>
+</select>
+
+<div class="file-box">
+<label for="paymentReceipt">صورة إشعار الدفع</label>
+<input id="paymentReceipt" type="file"
+accept="image/jpeg,image/png,image/webp" required>
+<p class="note">
+أرفق صورة واضحة لإشعار الدفع بعد إتمام الدفع وفق تعليمات الإدارة.
+</p>
+</div>
+
+<p class="note">
+لن يتم تنفيذ أي عملية دفع من خلال هذه الاستمارة حالياً.
+</p>
+
+<button class="submit-btn" type="submit">
+إرسال طلب التسجيل
+</button>
+
+<p id="formMessage"></p>
+
+</form>
+</section>
+
 </main>
-<footer>منصة الامتحانات العامة © 2026</footer>
+
+<footer>
+منصة الامتحانات العامة © 2026
+</footer>
+
+<script>
+
+const maxFileSize = 5 * 1024 * 1024;
+
+function openRegistration(type){
+ document.getElementById('registration').style.display='block';
+ document.getElementById('certificate').value=type;
+ document.getElementById('formTitle').textContent='تسجيل '+type;
+ updateFiles();
+ document.getElementById('registration').scrollIntoView({
+  behavior:'smooth'
+ });
+}
+
+function updateFiles(){
+ const type=document.getElementById('certificate').value;
+ const certificateBox=document.getElementById('certificateBox');
+ const certificateInput=document.getElementById('schoolCertificate');
+
+ if(type==='البكالوريا'){
+  certificateBox.style.display='block';
+  certificateInput.required=true;
+ }else{
+  certificateBox.style.display='none';
+  certificateInput.required=false;
+  certificateInput.value='';
+ }
+
+ document.getElementById('formTitle').textContent='تسجيل '+type;
+}
+
+function validateImages(){
+ const inputs=[
+  document.getElementById('idFront'),
+  document.getElementById('idBack'),
+  document.getElementById('personalPhoto'),
+  document.getElementById('schoolCertificate'),
+  document.getElementById('paymentReceipt')
+ ];
+
+ for(const input of inputs){
+  if(input.files.length>0){
+   const file=input.files[0];
+
+   if(!file.type.startsWith('image/')){
+    alert('يرجى اختيار صورة فقط.');
+    input.value='';
+    return false;
+   }
+
+   if(file.size>maxFileSize){
+    alert('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.');
+    input.value='';
+    return false;
+   }
+  }
+ }
+ return true;
+}
+
+document.querySelectorAll('input[type="file"]').forEach(input=>{
+ input.addEventListener('change',validateImages);
+});
+
+document.getElementById('studentForm').addEventListener('submit',function(e){
+ e.preventDefault();
+
+ if(!validateImages())return;
+
+ document.getElementById('formMessage').textContent=
+ 'تم التحقق من البيانات محلياً. بانتظار تفعيل الإرسال إلى قاعدة البيانات.';
+});
+
+updateFiles();
+
+</script>
+
 </body>
 </html>
