@@ -3,103 +3,39 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>منصة الامتحانات العامة</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f2f8f4;
- color:#183047;
-}
-header{
- background:#12613e;
- color:white;
- text-align:center;
- padding:28px 15px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f8f4;color:#183047}
+header{background:#12613e;color:white;text-align:center;padding:25px 12px}
 header h1{margin:0 0 10px}
-main{
- max-width:850px;
- margin:25px auto;
- padding:15px;
-}
-.welcome{text-align:center;margin-bottom:25px}
-.cards{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
- gap:18px;
-}
-.card{
- background:white;
- border-radius:14px;
- padding:25px;
- text-align:center;
- box-shadow:0 3px 12px #0001;
-}
-.card h2{color:#16834a}
-button{
- background:#16834a;
- color:white;
- border:0;
- padding:13px 22px;
- border-radius:8px;
- font-size:16px;
- cursor:pointer;
-}
+main{max-width:950px;margin:25px auto;padding:15px}
+.card,.panel{background:white;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{text-align:center}
+.card h2,.section-title{color:#16834a}
+button{background:#16834a;color:white;border:0;padding:12px 19px;border-radius:8px;font-size:15px;cursor:pointer;margin:4px}
 button:hover{background:#105e36}
-#registration{
- display:none;
- background:white;
- max-width:650px;
- margin:25px auto;
- padding:22px;
- border-radius:14px;
- box-shadow:0 3px 15px #0001;
-}
-input,select{
- width:100%;
- padding:12px;
- margin:8px 0 17px;
- border:1px solid #ccd8d0;
- border-radius:7px;
- font-size:15px;
- background:#fff;
-}
+button.secondary{background:#64766a}
+button.danger{background:#b52d36}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 15px;border:1px solid #ccd8d0;border-radius:7px;font-size:15px;background:white}
 label{font-weight:bold}
-.section-title{
- color:#12613e;
- border-bottom:1px solid #dce9df;
- padding-bottom:10px;
- margin-top:25px;
-}
-.file-box{
- background:#f4faf5;
- border:1px solid #dce9df;
- padding:12px;
- border-radius:8px;
- margin:12px 0;
-}
-.note{
- color:#64766a;
- font-size:13px;
-}
-.submit-btn{width:100%;margin-top:20px}
-#formMessage{
- text-align:center;
- font-weight:bold;
- color:#12613e;
-}
-footer{
- text-align:center;
- padding:25px;
- color:#667;
-}
+.hidden{display:none!important}
+.section-title{border-bottom:1px solid #dce9df;padding-bottom:10px;margin-top:24px}
+.file-box{background:#f4faf5;border:1px solid #dce9df;padding:12px;border-radius:8px;margin:12px 0}
+.note{font-size:13px;color:#64766a}
+.message{padding:12px;margin:12px 0;border-radius:8px;background:#e8f5eb;color:#12613e;white-space:pre-wrap}
+.error{background:#fff0f0;color:#a3212a}
+.wallet{background:#e8f5eb;padding:15px;border-radius:8px;direction:ltr;text-align:center;word-break:break-all;font-weight:bold}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>*{flex:1}
+.application{border:1px solid #dce9df;padding:15px;border-radius:10px;margin:12px 0}
+footer{text-align:center;padding:25px;color:#667}
+small{color:#64766a}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -109,221 +45,684 @@ footer{
 
 <main>
 
-<section class="welcome">
+<section id="home">
+<div class="panel" style="text-align:center">
 <h2>أهلاً بكم في منصة الامتحانات العامة</h2>
 <p>يرجى اختيار نوع الشهادة للبدء بالتسجيل.</p>
-</section>
+<div id="feesPublic">جارٍ تحميل الرسوم...</div>
+</div>
 
-<section class="cards">
-
+<div class="cards">
 <div class="card">
 <h2>شهادة التعليم الأساسي</h2>
-<p>التسجيل لطلاب التاسع.</p>
-<button type="button" onclick="openRegistration('التاسع')">
-التسجيل
-</button>
+<p>التسجيل لطلاب التاسع</p>
+<button onclick="chooseCertificate('ninth')">التسجيل للتاسع</button>
 </div>
-
 <div class="card">
 <h2>الشهادة الثانوية</h2>
-<p>التسجيل لطلاب البكالوريا.</p>
-<button type="button" onclick="openRegistration('البكالوريا')">
-التسجيل
-</button>
+<p>التسجيل لطلاب البكالوريا</p>
+<button onclick="chooseCertificate('baccalaureate')">التسجيل للبكالوريا</button>
 </div>
-
+</div>
 </section>
 
-<section id="registration">
+<section id="auth" class="panel hidden">
+<h2>حساب الطالب</h2>
+<label>الاسم الكامل</label>
+<input id="authName" placeholder="الاسم الثلاثي">
+<label>البريد الإلكتروني</label>
+<input id="authEmail" type="email" placeholder="البريد الإلكتروني">
+<label>كلمة المرور</label>
+<input id="authPassword" type="password" minlength="6" placeholder="6 أحرف على الأقل">
+<div class="row">
+<button onclick="signUp()">إنشاء حساب</button>
+<button onclick="signIn()">تسجيل الدخول</button>
+</div>
+<button class="secondary" onclick="showHome()">رجوع</button>
+<div id="authMessage"></div>
+</section>
 
+<section id="studentArea" class="hidden">
+<div class="panel">
+<div class="row">
+<h2>حساب الطالب</h2>
+<button class="secondary" onclick="signOut()">تسجيل الخروج</button>
+</div>
+<p id="studentWelcome"></p>
+</div>
+
+<div id="registration" class="panel hidden">
 <h2 id="formTitle">استمارة التسجيل</h2>
-
 <form id="studentForm">
 
 <h3 class="section-title">أولاً: البيانات الشخصية</h3>
 
-<label for="certificate">نوع الشهادة</label>
-<select id="certificate" required onchange="updateFiles()">
-<option value="التاسع">التاسع</option>
-<option value="البكالوريا">البكالوريا</option>
+<label>نوع الشهادة</label>
+<select id="certificate" required onchange="loadFee()">
+<option value="ninth">التاسع</option>
+<option value="baccalaureate">البكالوريا</option>
 </select>
 
-<label for="studentName">الاسم الثلاثي</label>
-<input id="studentName" type="text" required
-placeholder="أدخل الاسم الثلاثي">
+<label>الاسم الثلاثي</label>
+<input id="studentName" required minlength="5" maxlength="120">
 
-<label for="motherName">اسم الأم</label>
-<input id="motherName" type="text" required
-placeholder="أدخل اسم الأم">
+<label>اسم الأم</label>
+<input id="motherName" required minlength="2" maxlength="120">
 
-<label for="birthDate">تاريخ الميلاد</label>
+<label>تاريخ الميلاد</label>
 <input id="birthDate" type="date" required>
 
-<label for="governorate">المحافظة</label>
-<input id="governorate" type="text" required
-placeholder="أدخل المحافظة">
+<label>المحافظة</label>
+<input id="governorate" required>
 
-<label for="city">المدينة أو المنطقة</label>
-<input id="city" type="text" required
-placeholder="أدخل المدينة أو المنطقة">
+<label>المدينة أو المنطقة</label>
+<input id="city" required>
 
-<label for="phone">رقم الهاتف</label>
-<input id="phone" type="tel" required
-placeholder="رقم الهاتف">
+<label>رقم الهاتف</label>
+<input id="phone" type="tel" required placeholder="مثال: 09xxxxxxxx">
 
-<label for="email">البريد الإلكتروني (اختياري)</label>
-<input id="email" type="email"
-placeholder="البريد الإلكتروني">
+<label>البريد الإلكتروني (اختياري)</label>
+<input id="studentEmail" type="email">
 
 <h3 class="section-title">ثانياً: المستندات المطلوبة</h3>
 
 <div class="file-box">
-<label for="idFront">صورة الهوية - الوجه الأول</label>
-<input id="idFront" type="file"
-accept="image/jpeg,image/png,image/webp" required>
+<label>صورة الهوية - الوجه الأول</label>
+<input id="idFront" type="file" accept="image/jpeg,image/png,image/webp" required>
 </div>
 
 <div class="file-box">
-<label for="idBack">صورة الهوية - الوجه الثاني</label>
-<input id="idBack" type="file"
-accept="image/jpeg,image/png,image/webp" required>
+<label>صورة الهوية - الوجه الثاني</label>
+<input id="idBack" type="file" accept="image/jpeg,image/png,image/webp" required>
 </div>
 
 <div class="file-box">
-<label for="personalPhoto">الصورة الشخصية</label>
-<input id="personalPhoto" type="file"
-accept="image/jpeg,image/png,image/webp" required>
+<label>الصورة الشخصية</label>
+<input id="personalPhoto" type="file" accept="image/jpeg,image/png,image/webp" required>
 </div>
 
-<div class="file-box" id="certificateBox" style="display:none">
-<label for="schoolCertificate">
-شهادة التعليم الأساسي (التاسع)
-</label>
-<input id="schoolCertificate" type="file"
-accept="image/jpeg,image/png,image/webp">
+<div class="file-box hidden" id="certificateBox">
+<label>شهادة التعليم الأساسي</label>
+<input id="schoolCertificate" type="file" accept="image/jpeg,image/png,image/webp">
 </div>
 
-<p class="note">
-الصور بصيغ JPG أو PNG أو WEBP، والحد الأقصى 5 ميغابايت لكل صورة.
-</p>
+<h3 class="section-title">ثالثاً: رسوم التسجيل</h3>
+<p>رسوم التسجيل الحالية:</p>
+<h2 id="feeDisplay">جارٍ التحميل...</h2>
 
-<h3 class="section-title">ثالثاً: الرسوم والدفع</h3>
-
-<label for="paymentAmount">رسوم التسجيل</label>
-<input id="paymentAmount" type="text"
-value="تحدد الرسوم من إدارة المنصة" readonly>
-
-<label for="paymentMethod">طريقة الدفع</label>
-<select id="paymentMethod" required>
-<option value="">اختر طريقة الدفع</option>
-<option value="شام كاش">شام كاش</option>
-<option value="دفع نقدي">دفع نقدي</option>
-</select>
+<p>طريقة الدفع: شام كاش</p>
+<div class="wallet">5d06fd05a88f9cebe8f5e66db7b437d8</div>
+<button type="button" class="secondary" onclick="copyWallet()">نسخ رقم المحفظة</button>
 
 <div class="file-box">
-<label for="paymentReceipt">صورة إشعار الدفع</label>
-<input id="paymentReceipt" type="file"
-accept="image/jpeg,image/png,image/webp" required>
-<p class="note">
-أرفق صورة واضحة لإشعار الدفع بعد إتمام الدفع وفق تعليمات الإدارة.
-</p>
+<label>صورة إشعار تحويل شام كاش</label>
+<input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp" required>
 </div>
 
-<p class="note">
-لن يتم تنفيذ أي عملية دفع من خلال هذه الاستمارة حالياً.
-</p>
+<p class="note">الحد الأقصى لحجم كل صورة 5 ميغابايت. يرجى التأكد من صحة البيانات والمرفقات قبل الإرسال.</p>
 
-<button class="submit-btn" type="submit">
-إرسال طلب التسجيل
-</button>
-
-<p id="formMessage"></p>
-
+<button class="submit-btn" type="submit">إرسال طلب التسجيل</button>
+<div id="formMessage"></div>
 </form>
+</div>
+
+<div class="panel">
+<h3>طلباتي</h3>
+<button onclick="loadMyApplications()">تحديث الطلبات</button>
+<div id="myApplications"></div>
+</div>
+</section>
+
+<section id="adminArea" class="hidden">
+<div class="panel">
+<div class="row">
+<h2>لوحة تحكم المسؤول</h2>
+<button class="secondary" onclick="signOut()">تسجيل الخروج</button>
+</div>
+<h3 class="section-title">إدارة الرسوم</h3>
+<div id="adminFees"></div>
+<h3 class="section-title">طلبات الطلاب</h3>
+<button onclick="loadAdminApplications()">تحديث الطلبات</button>
+<div id="adminApplications"></div>
+</div>
 </section>
 
 </main>
 
-<footer>
-منصة الامتحانات العامة © 2026
-</footer>
+<footer>منصة الامتحانات العامة © 2026</footer>
 
 <script>
+const SUPABASE_URL = 'https://rlzaecjjvaxuhvieghum.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_qA6k75zuZoprnCnaTU-b1Q_Iqceu226';
+const BUCKET = 'student-documents';
+const WALLET = '5d06fd05a88f9cebe8f5e66db7b437d8';
 
-const maxFileSize = 5 * 1024 * 1024;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-function openRegistration(type){
- document.getElementById('registration').style.display='block';
- document.getElementById('certificate').value=type;
- document.getElementById('formTitle').textContent='تسجيل '+type;
- updateFiles();
- document.getElementById('registration').scrollIntoView({
-  behavior:'smooth'
+let currentUser = null;
+let currentRole = 'student';
+let currentFees = {};
+
+const $ = id => document.getElementById(id);
+
+function message(id,text,error=false){
+ $(id).className = error ? 'message error' : 'message';
+ $(id).textContent = text;
+}
+
+function hideAll(){
+ ['home','auth','studentArea','adminArea'].forEach(id=>$(id).classList.add('hidden'));
+}
+
+function showHome(){
+ hideAll();
+ $('home').classList.remove('hidden');
+}
+
+function showAuth(){
+ hideAll();
+ $('auth').classList.remove('hidden');
+}
+
+function chooseCertificate(type){
+ $('certificate').value=type;
+ $('formTitle').textContent=type==='ninth'?'تسجيل التاسع':'تسجيل البكالوريا';
+ showAuth();
+}
+
+async function signUp(){
+ const fullName=$('authName').value.trim();
+ const email=$('authEmail').value.trim();
+ const password=$('authPassword').value;
+
+ if(fullName.length<5 || !email || password.length<6){
+  message('authMessage','يرجى إدخال الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.',true);
+  return;
+ }
+
+ const {data,error}=await db.auth.signUp({
+  email,password,
+  options:{data:{full_name:fullName}}
+ });
+
+ if(error){
+  message('authMessage',error.message,true);
+  return;
+ }
+
+ if(data.session){
+  await refreshSession();
+ }else{
+  message('authMessage','تم إنشاء الحساب. إذا كان تأكيد البريد مفعلاً، أكّد بريدك ثم سجّل الدخول.');
+ }
+}
+
+async function signIn(){
+ const email=$('authEmail').value.trim();
+ const password=$('authPassword').value;
+
+ const {error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  message('authMessage',error.message,true);
+  return;
+ }
+
+ await refreshSession();
+}
+
+async function signOut(){
+ await db.auth.signOut();
+ currentUser=null;
+ currentRole='student';
+ showHome();
+}
+
+async function refreshSession(){
+ const {data}=await db.auth.getSession();
+ currentUser=data.session?.user || null;
+
+ if(!currentUser){
+  showAuth();
+  return;
+ }
+
+ const {data:profile,error}=await db
+  .from('profiles')
+  .select('role,full_name')
+  .eq('id',currentUser.id)
+  .maybeSingle();
+
+ if(error){
+  alert('تعذر قراءة ملف الحساب: '+error.message);
+  return;
+ }
+
+ currentRole=profile?.role || 'student';
+
+ hideAll();
+
+ if(currentRole==='admin'){
+  $('adminArea').classList.remove('hidden');
+  await loadAdminFees();
+  await loadAdminApplications();
+ }else{
+  $('studentArea').classList.remove('hidden');
+  $('studentWelcome').textContent='مرحباً '+(profile?.full_name || currentUser.email);
+  await loadMyApplications();
+ }
+}
+
+async function fetchFees(){
+ const {data,error}=await db.from('fee_settings').select('*');
+
+ if(error) throw error;
+
+ currentFees={};
+
+ (data||[]).forEach(row=>{
+  currentFees[row.certificate_type]=Number(row['رسوم تسجيل']);
+ });
+
+ return currentFees;
+}
+
+async function displayPublicFees(){
+ try{
+  await fetchFees();
+  $('feesPublic').textContent=
+   'رسوم التاسع: '+(currentFees.ninth??'غير محددة')+
+   ' | رسوم البكالوريا: '+(currentFees.baccalaureate??'غير محددة');
+ }catch(e){
+  $('feesPublic').textContent='تعذر تحميل الرسوم.';
+ }
+}
+
+async function loadFee(){
+ const type=$('certificate').value;
+ try{
+  await fetchFees();
+  const amount=currentFees[type];
+  $('feeDisplay').textContent=amount===undefined?'غير محددة':amount;
+  $('certificateBox').classList.toggle('hidden',type!=='baccalaureate');
+  $('schoolCertificate').required=type==='baccalaureate';
+ }catch(e){
+  $('feeDisplay').textContent='تعذر تحميل الرسوم';
+ }
+}
+
+function copyWallet(){
+ navigator.clipboard.writeText(WALLET)
+ .then(()=>alert('تم نسخ رقم المحفظة'))
+ .catch(()=>alert('تعذر النسخ. يمكنك تحديد الرقم ونسخه يدوياً.'));
+}
+
+function validateFile(input,required=true){
+ const file=input.files[0];
+
+ if(!file){
+  if(required) throw new Error('يرجى اختيار جميع المستندات المطلوبة.');
+  return null;
+ }
+
+ const allowed=['image/jpeg','image/png','image/webp'];
+
+ if(!allowed.includes(file.type))
+  throw new Error('المرفق يجب أن يكون صورة JPG أو PNG أو WEBP.');
+
+ if(file.size>5*1024*1024)
+  throw new Error('حجم كل صورة يجب ألا يتجاوز 5 ميغابايت.');
+
+ return file;
+}
+
+async function uploadFile(file,folder){
+ const ext=file.type==='image/png'?'png':
+  file.type==='image/webp'?'webp':'jpg';
+
+ const path=currentUser.id+'/'+folder+'/'+crypto.randomUUID()+'.'+ext;
+
+ const {error}=await db.storage.from(BUCKET).upload(path,file,{
+  cacheControl:'3600',
+  upsert:false,
+  contentType:file.type
+ });
+
+ if(error) throw error;
+ return path;
+}
+
+$('studentForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+
+ if(!currentUser){
+  message('formMessage','يرجى تسجيل الدخول أولاً.',true);
+  return;
+ }
+
+ const btn=e.submitter;
+ btn.disabled=true;
+ btn.textContent='جارٍ إرسال الطلب...';
+
+ let uploadedPaths=[];
+
+ try{
+  const type=$('certificate').value;
+  await fetchFees();
+
+  const amount=currentFees[type];
+  if(amount===undefined || !Number.isFinite(amount))
+   throw new Error('رسوم هذه الشهادة غير متوفرة حالياً.');
+
+  const front=validateFile($('idFront'));
+  const back=validateFile($('idBack'));
+  const photo=validateFile($('personalPhoto'));
+  const receipt=validateFile($('paymentReceipt'));
+  const certificate=validateFile($('schoolCertificate'),type==='baccalaureate');
+
+  const phone=$('phone').value.trim();
+  if(!/^\+?[0-9]{8,15}$/.test(phone))
+   throw new Error('يرجى إدخال رقم هاتف صحيح من 8 إلى 15 رقماً.');
+
+  const fullName=$('studentName').value.trim();
+  const mother=$('motherName').value.trim();
+  const address=$('governorate').value.trim()+' - '+$('city').value.trim();
+
+  if(fullName.length<5 || mother.length<2 || address.length<5)
+   throw new Error('يرجى التأكد من الاسم واسم الأم والعنوان.');
+
+  const prefix=crypto.randomUUID();
+
+  const identityPath=await uploadFile(front,prefix+'/identity-front');
+  uploadedPaths.push(identityPath);
+
+  const backPath=await uploadFile(back,prefix+'/identity-back');
+  uploadedPaths.push(backPath);
+
+  const photoPath=await uploadFile(photo,prefix+'/photo');
+  uploadedPaths.push(photoPath);
+
+  let certificatePath=null;
+  if(certificate){
+   certificatePath=await uploadFile(certificate,prefix+'/certificate');
+   uploadedPaths.push(certificatePath);
+  }
+
+  const receiptPath=await uploadFile(receipt,prefix+'/payment');
+  uploadedPaths.push(receiptPath);
+
+  const applicationNo='EX-'+Date.now()+'-'+Math.floor(Math.random()*1000);
+
+  const record={
+   application_no:applicationNo,
+   certificate_type:type,
+   full_name:fullName,
+   mother_name:mother,
+   birth_date:$('birthDate').value,
+   phone,
+   address,
+   email:$('studentEmail').value.trim() || null,
+   fee_amount:amount,
+   status:'awaiting_review',
+   user_id:currentUser.id,
+   subscription_no:'',
+   identity_path:identityPath,
+   identity_back_path:backPath,
+   photo_path:photoPath,
+   basic_certificate_path:certificatePath,
+   payment_method:'sham_cash',
+   payment_receipt_path:receiptPath
+  };
+
+  const {error}=await db.from('applications').insert(record);
+
+  if(error) throw error;
+
+  $('studentForm').reset();
+  await loadFee();
+  message('formMessage','تم إرسال طلبك بنجاح. رقم الطلب: '+applicationNo);
+  await loadMyApplications();
+
+ }catch(err){
+  message('formMessage','تعذر إرسال الطلب: '+err.message,true);
+  if(uploadedPaths.length){
+   console.warn('قد توجد ملفات مرفوعة لم يرتبط بها طلب بسبب فشل العملية.');
+  }
+ }finally{
+  btn.disabled=false;
+  btn.textContent='إرسال طلب التسجيل';
+ }
+});
+
+async function loadMyApplications(){
+ const box=$('myApplications');
+ box.textContent='جارٍ تحميل الطلبات...';
+
+ const {data,error}=await db.from('applications')
+  .select('application_no,certificate_type,status,fee_amount,created_at,rejection_reason')
+  .eq('user_id',currentUser.id)
+  .order('created_at',{ascending:false});
+
+ if(error){
+  box.textContent='تعذر تحميل الطلبات: '+error.message;
+  return;
+ }
+
+ box.innerHTML='';
+
+ if(!data?.length){
+  box.textContent='لا توجد طلبات حتى الآن.';
+  return;
+ }
+
+ data.forEach(a=>{
+  const div=document.createElement('div');
+  div.className='application';
+  const type=a.certificate_type==='ninth'?'التاسع':'البكالوريا';
+  div.textContent=
+   'رقم الطلب: '+a.application_no+
+   '\nالشهادة: '+type+
+   '\nالرسوم: '+a.fee_amount+
+   '\nالحالة: '+a.status+
+   (a.rejection_reason?'\nسبب الرفض: '+a.rejection_reason:'');
+  box.appendChild(div);
  });
 }
 
-function updateFiles(){
- const type=document.getElementById('certificate').value;
- const certificateBox=document.getElementById('certificateBox');
- const certificateInput=document.getElementById('schoolCertificate');
+async function loadAdminFees(){
+ const box=$('adminFees');
+ box.textContent='جارٍ تحميل الرسوم...';
 
- if(type==='البكالوريا'){
-  certificateBox.style.display='block';
-  certificateInput.required=true;
- }else{
-  certificateBox.style.display='none';
-  certificateInput.required=false;
-  certificateInput.value='';
+ try{
+  await fetchFees();
+  box.innerHTML='';
+
+  ['ninth','baccalaureate'].forEach(type=>{
+   const label=type==='ninth'?'رسوم التاسع':'رسوم البكالوريا';
+   const wrap=document.createElement('div');
+   wrap.className='application';
+
+   const title=document.createElement('label');
+   title.textContent=label;
+
+   const input=document.createElement('input');
+   input.type='number';
+   input.min='0';
+   input.step='0.01';
+   input.value=currentFees[type]??'';
+
+   const save=document.createElement('button');
+   save.textContent='حفظ الرسوم';
+
+   save.onclick=async()=>{
+    const amount=Number(input.value);
+    if(!Number.isFinite(amount)||amount<0){
+     alert('أدخل مبلغاً صحيحاً.');
+     return;
+    }
+
+    const {error}=await db.from('fee_settings')
+     .update({'رسوم تسجيل':amount})
+     .eq('certificate_type',type);
+
+    if(error){
+     alert('تعذر تعديل الرسوم: '+error.message);
+    }else{
+     alert('تم تحديث الرسوم.');
+     await loadAdminFees();
+     await displayPublicFees();
+    }
+   };
+
+   wrap.append(title,input,save);
+   box.appendChild(wrap);
+  });
+
+ }catch(e){
+  box.textContent='تعذر تحميل الرسوم: '+e.message;
  }
-
- document.getElementById('formTitle').textContent='تسجيل '+type;
 }
 
-function validateImages(){
- const inputs=[
-  document.getElementById('idFront'),
-  document.getElementById('idBack'),
-  document.getElementById('personalPhoto'),
-  document.getElementById('schoolCertificate'),
-  document.getElementById('paymentReceipt')
- ];
+async function signedLink(path){
+ if(!path) return null;
+ const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,300);
+ if(error) throw error;
+ return data.signedUrl;
+}
 
- for(const input of inputs){
-  if(input.files.length>0){
-   const file=input.files[0];
+async function loadAdminApplications(){
+ const box=$('adminApplications');
+ box.textContent='جارٍ تحميل الطلبات...';
 
-   if(!file.type.startsWith('image/')){
-    alert('يرجى اختيار صورة فقط.');
-    input.value='';
-    return false;
+ const {data,error}=await db.from('applications')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  box.textContent='تعذر تحميل الطلبات: '+error.message;
+  return;
+ }
+
+ box.innerHTML='';
+
+ if(!data?.length){
+  box.textContent='لا توجد طلبات.';
+  return;
+ }
+
+ for(const a of data){
+  const div=document.createElement('div');
+  div.className='application';
+
+  const title=document.createElement('h3');
+  title.textContent='طلب رقم '+a.application_no;
+
+  const details=document.createElement('p');
+  details.textContent=
+   'الاسم: '+a.full_name+
+   '\nاسم الأم: '+a.mother_name+
+   '\nالشهادة: '+a.certificate_type+
+   '\nالهاتف: '+a.phone+
+   '\nالعنوان: '+a.address+
+   '\nالرسوم: '+a.fee_amount+
+   '\nالحالة: '+a.status;
+
+  div.append(title,details);
+
+  const files=[
+   ['الهوية الأمامية',a.identity_path],
+   ['الهوية الخلفية',a.identity_back_path],
+   ['الصورة الشخصية',a.photo_path],
+   ['شهادة التعليم الأساسي',a.basic_certificate_path],
+   ['إشعار الدفع',a.payment_receipt_path]
+  ];
+
+  for(const [name,path] of files){
+   if(!path) continue;
+   const b=document.createElement('button');
+   b.className='secondary';
+   b.textContent='عرض '+name;
+   b.onclick=async()=>{
+    try{
+     const url=await signedLink(path);
+     window.open(url,'_blank','noopener');
+    }catch(err){
+     alert('تعذر فتح الملف: '+err.message);
+    }
+   };
+   div.appendChild(b);
+  }
+
+  const reason=document.createElement('textarea');
+  reason.placeholder='سبب الرفض (عند الرفض)';
+  reason.value=a.rejection_reason||'';
+
+  const actions=document.createElement('div');
+  actions.className='row';
+
+  async function changeStatus(status){
+   if(status==='rejected'&&!reason.value.trim()){
+    alert('اكتب سبب الرفض أولاً.');
+    return;
    }
 
-   if(file.size>maxFileSize){
-    alert('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.');
-    input.value='';
-    return false;
+   const {error}=await db.from('applications')
+    .update({
+     status,
+     rejection_reason:status==='rejected'?reason.value.trim():null,
+     reviewed_at:new Date().toISOString(),
+     reviewed_by:currentUser.id
+    })
+    .eq('id',a.id);
+
+   if(error){
+    alert('تعذر تحديث الطلب: '+error.message);
+   }else{
+    alert('تم تحديث حالة الطلب.');
+    await loadAdminApplications();
    }
   }
+
+  const accept=document.createElement('button');
+  accept.textContent='قبول الطلب';
+  accept.onclick=()=>changeStatus('accepted');
+
+  const reject=document.createElement('button');
+  reject.textContent='رفض الطلب';
+  reject.className='danger';
+  reject.onclick=()=>changeStatus('rejected');
+
+  const pending=document.createElement('button');
+  pending.textContent='قيد المراجعة';
+  pending.className='secondary';
+  pending.onclick=()=>changeStatus('awaiting_review');
+
+  actions.append(accept,reject,pending);
+  div.append(reason,actions);
+  box.appendChild(div);
  }
- return true;
 }
 
-document.querySelectorAll('input[type="file"]').forEach(input=>{
- input.addEventListener('change',validateImages);
-});
+async function start(){
+ await displayPublicFees();
 
-document.getElementById('studentForm').addEventListener('submit',function(e){
- e.preventDefault();
+ const {data}=await db.auth.getSession();
+ if(data.session){
+  await refreshSession();
+ }
 
- if(!validateImages())return;
+ db.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_IN' && session){
+   setTimeout(refreshSession,0);
+  }
+  if(event==='SIGNED_OUT'){
+   currentUser=null;
+   showHome();
+  }
+ });
+}
 
- document.getElementById('formMessage').textContent=
- 'تم التحقق من البيانات محلياً. بانتظار تفعيل الإرسال إلى قاعدة البيانات.';
-});
-
-updateFiles();
-
+start();
 </script>
-
 </body>
 </html>
