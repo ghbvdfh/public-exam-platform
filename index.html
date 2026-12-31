@@ -31,9 +31,8 @@ label{font-weight:bold}
 .wallet{background:#e8f5eb;padding:15px;border-radius:8px;direction:ltr;text-align:center;word-break:break-all;font-weight:bold}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row>*{flex:1}
-.application{border:1px solid #dce9df;padding:15px;border-radius:10px;margin:12px 0}
+.application{border:1px solid #dce9df;padding:15px;border-radius:10px;margin:12px 0;white-space:pre-wrap}
 footer{text-align:center;padding:25px;color:#667}
-small{color:#64766a}
 #fileViewer{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px}
 #fileViewer .viewer-panel{background:#fff;color:#183047;width:100%;max-width:850px;max-height:92vh;overflow:auto;border-radius:12px;padding:15px}
 #viewerContent img{display:block;margin:12px auto;max-width:100%;max-height:72vh;object-fit:contain}
@@ -140,11 +139,11 @@ small{color:#64766a}
 <div class="wallet">5d06fd05a88f9cebe8f5e66db7b437d8</div>
 <button type="button" class="secondary" onclick="copyWallet()">نسخ رقم المحفظة</button>
 <div class="file-box">
-<label>صورة إشعار تحويل شام كاش</label>
+<label>صورة إشعار تحويل شام كاش (إلزامية لإرسال الطلب)</label>
 <input id="paymentReceipt" type="file" accept="image/jpeg,image/png,image/webp" required>
 </div>
-<p class="note">الحد الأقصى لحجم كل صورة 5 ميغابايت. يرجى التأكد من صحة البيانات والمرفقات قبل الإرسال.</p>
-<button class="submit-btn" type="submit">إرسال طلب التسجيل</button>
+<p class="note">لا يمكن إرسال الطلب دون إرفاق إشعار الدفع. بعد الإرسال سيبقى الطلب بانتظار تأكيد وصول المبلغ من المسؤول. الحد الأقصى لحجم كل صورة 5 ميغابايت.</p>
+<button class="submit-btn" type="submit">إرسال الطلب بعد الدفع</button>
 <div id="formMessage"></div>
 </form>
 </div>
@@ -174,7 +173,13 @@ small{color:#64766a}
 </div>
 <h3 class="section-title">إدارة الرسوم</h3>
 <div id="adminFees"></div>
-<h3 class="section-title">طلبات الطلاب</h3>
+
+<h3 class="section-title">طلبات الدفع بانتظار التأكيد</h3>
+<p class="note">افحص وصول المبلغ إلى محفظة شام كاش بنفسك قبل الضغط على تأكيد الدفع. رفع صورة الإشعار وحده لا يعني أن الدفع تم.</p>
+<button onclick="loadAdminPaymentRequests()">تحديث طلبات الدفع</button>
+<div id="adminPaymentRequests"></div>
+
+<h3 class="section-title">طلبات التسجيل قيد التدقيق</h3>
 <button onclick="loadAdminApplications()">تحديث الطلبات</button>
 <div id="adminApplications"></div>
 </div>
@@ -262,6 +267,7 @@ async function refreshSession(){
  if(currentRole==='admin'){
   $('adminArea').classList.remove('hidden');
   await loadAdminFees();
+  await loadAdminPaymentRequests();
   await loadAdminApplications();
  }else{
   $('studentArea').classList.remove('hidden');
@@ -298,7 +304,7 @@ function copyWallet(){
 }
 function validateFile(input,required=true){
  const file=input.files[0];
- if(!file){if(required) throw new Error('يرجى اختيار جميع المستندات المطلوبة.');return null;}
+ if(!file){if(required) throw new Error('يرجى اختيار جميع المستندات المطلوبة، بما فيها إشعار الدفع.');return null;}
  const allowed=['image/jpeg','image/png','image/webp'];
  if(!allowed.includes(file.type)) throw new Error('المرفق يجب أن يكون صورة JPG أو PNG أو WEBP.');
  if(file.size>5*1024*1024) throw new Error('حجم كل صورة يجب ألا يتجاوز 5 ميغابايت.');
@@ -315,9 +321,8 @@ async function uploadFile(file,folder){
 $('studentForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!currentUser){message('formMessage','يرجى تسجيل الدخول أولاً.',true);return;}
- const btn=e.submitter;
+ const btn=e.submitter || $('studentForm').querySelector('.submit-btn');
  btn.disabled=true;btn.textContent='جارٍ إرسال الطلب...';
- let uploadedPaths=[];
  try{
   const type=$('certificate').value;
   await fetchFees();
@@ -334,16 +339,17 @@ $('studentForm').addEventListener('submit',async e=>{
   const mother=$('motherName').value.trim();
   const address=$('governorate').value.trim()+' - '+$('city').value.trim();
   if(fullName.length<5 || mother.length<2 || address.length<5) throw new Error('يرجى التأكد من الاسم واسم الأم والعنوان.');
+
   const prefix=crypto.randomUUID();
-  const identityPath=await uploadFile(front,prefix+'/identity-front');uploadedPaths.push(identityPath);
-  const backPath=await uploadFile(back,prefix+'/identity-back');uploadedPaths.push(backPath);
-  const photoPath=await uploadFile(photo,prefix+'/photo');uploadedPaths.push(photoPath);
+  const identityPath=await uploadFile(front,prefix+'/identity-front');
+  const backPath=await uploadFile(back,prefix+'/identity-back');
+  const photoPath=await uploadFile(photo,prefix+'/photo');
   let certificatePath=null;
-  if(certificate){certificatePath=await uploadFile(certificate,prefix+'/certificate');uploadedPaths.push(certificatePath);}
-  const receiptPath=await uploadFile(receipt,prefix+'/payment');uploadedPaths.push(receiptPath);
-  const applicationNo='EX-'+Date.now()+'-'+Math.floor(Math.random()*1000);
+  if(certificate) certificatePath=await uploadFile(certificate,prefix+'/certificate');
+  const receiptPath=await uploadFile(receipt,prefix+'/payment');
+
+  // يُحفظ الطلب كاملاً كطلب دفع. قاعدة البيانات تضبط الرسوم والحالة وتربطه بحساب الطالب.
   const record={
-   application_no:applicationNo,
    certificate_type:type,
    full_name:fullName,
    mother_name:mother,
@@ -351,9 +357,6 @@ $('studentForm').addEventListener('submit',async e=>{
    phone,
    address,
    email:$('studentEmail').value.trim() || null,
-   fee_amount:amount,
-   status:'awaiting_review',
-   user_id:currentUser.id,
    identity_path:identityPath,
    identity_back_path:backPath,
    photo_path:photoPath,
@@ -361,31 +364,46 @@ $('studentForm').addEventListener('submit',async e=>{
    payment_method:'sham_cash',
    payment_receipt_path:receiptPath
   };
-  const {error}=await db.from('applications').insert(record);
+  const {error}=await db.from('payment_requests').insert(record);
   if(error) throw error;
+
   $('studentForm').reset();
   chosenCertificate=type;
   $('certificate').value=type;
   await loadFee();
-  message('formMessage','تم إرسال طلبك بنجاح. رقم الطلب: '+applicationNo);
+  message('formMessage','تم إرسال طلبك وإشعار الدفع بنجاح. الحالة الآن: بانتظار تأكيد الدفع. سيظهر الطلب قيد التدقيق بعد أن يتأكد المسؤول من وصول المبلغ.');
   await loadMyApplications();
  }catch(err){
-  message('formMessage','تعذر إرسال الطلب: '+err.message,true);
-  if(uploadedPaths.length) console.warn('قد توجد ملفات مرفوعة لم يرتبط بها طلب بسبب فشل العملية.');
- }finally{btn.disabled=false;btn.textContent='إرسال طلب التسجيل';}
+  message('formMessage','تعذر إرسال الطلب: '+(err.message||'خطأ غير معروف'),true);
+ }finally{
+  btn.disabled=false;btn.textContent='إرسال الطلب بعد الدفع';
+ }
 });
 
 async function loadMyApplications(){
  const box=$('myApplications');
  box.textContent='جارٍ تحميل الطلبات...';
- const {data,error}=await db.from('applications').select('application_no,certificate_type,status,fee_amount,created_at,rejection_reason').eq('user_id',currentUser.id).order('created_at',{ascending:false});
- if(error){box.textContent='تعذر تحميل الطلبات: '+error.message;return;}
+ const [appResult,payResult]=await Promise.all([
+  db.from('applications').select('application_no,certificate_type,status,fee_amount,created_at,rejection_reason').eq('user_id',currentUser.id).order('created_at',{ascending:false}),
+  db.from('payment_requests').select('id,certificate_type,status,fee_amount,created_at,application_id').eq('user_id',currentUser.id).order('created_at',{ascending:false})
+ ]);
+ if(appResult.error){box.textContent='تعذر تحميل طلبات التسجيل: '+appResult.error.message;return;}
+ if(payResult.error){box.textContent='تعذر تحميل طلبات الدفع: '+payResult.error.message;return;}
  box.innerHTML='';
- if(!data?.length){box.textContent='لا توجد طلبات حتى الآن.';return;}
- data.forEach(a=>{
+ const apps=appResult.data||[];
+ const payments=(payResult.data||[]).filter(p=>p.status==='pending_verification');
+ if(!apps.length&&!payments.length){box.textContent='لا توجد طلبات حتى الآن.';return;}
+ payments.forEach(p=>{
+  const div=document.createElement('div');div.className='application';
+  const type=p.certificate_type==='ninth'?'التاسع':'البكالوريا';
+  div.textContent='طلب دفع\nالشهادة: '+type+'\nالرسوم: '+p.fee_amount+'\nالحالة: بانتظار تأكيد الدفع\nتاريخ الإرسال: '+new Date(p.created_at).toLocaleString('ar');
+  box.appendChild(div);
+ });
+ apps.forEach(a=>{
   const div=document.createElement('div');div.className='application';
   const type=a.certificate_type==='ninth'?'التاسع':'البكالوريا';
-  div.textContent='رقم الطلب: '+a.application_no+'\nالشهادة: '+type+'\nالرسوم: '+a.fee_amount+'\nالحالة: '+a.status+(a.rejection_reason?'\nسبب الرفض: '+a.rejection_reason:'');
+  const statusLabels={awaiting_review:'قيد التدقيق',accepted:'مقبول',rejected:'مرفوض'};
+  div.textContent='رقم الطلب: '+a.application_no+'\nالشهادة: '+type+'\nالرسوم: '+a.fee_amount+'\nالحالة: '+(statusLabels[a.status]||a.status)+(a.rejection_reason?'\nسبب الرفض: '+a.rejection_reason:'');
   box.appendChild(div);
  });
 }
@@ -411,8 +429,7 @@ async function loadAdminFees(){
  }catch(e){box.textContent='تعذر تحميل الرسوم: '+e.message;}
 }
 
-/* معاينة الملفات: نحول رابط Supabase إلى Blob محلي داخل الصفحة،
-   حتى لا ينتقل المتصفح إلى موقع التخزين عند الضغط على زر العرض. */
+/* معاينة الملفات داخل المنصة */
 async function signedLink(path){
  if(!path)throw new Error('مسار الملف غير موجود');
  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,300);
@@ -423,10 +440,7 @@ async function signedLink(path){
 function closeFileViewer(){
  $('fileViewer').classList.add('hidden');
  $('viewerContent').innerHTML='';
- if(activePreviewUrl){
-  URL.revokeObjectURL(activePreviewUrl);
-  activePreviewUrl=null;
- }
+ if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}
 }
 async function openFileViewer(path,name){
  const viewer=$('fileViewer');
@@ -442,45 +456,67 @@ async function openFileViewer(path,name){
   const blob=await response.blob();
   if(!blob.type.startsWith('image/'))throw new Error('الملف المحفوظ ليس صورة قابلة للعرض.');
   activePreviewUrl=URL.createObjectURL(blob);
-  const img=document.createElement('img');
-  img.alt=name;
-  img.src=activePreviewUrl;
-  img.onerror=()=>{
-   content.textContent='تعذر عرض الصورة داخل المنصة.';
-   if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}
+  const img=document.createElement('img');img.alt=name;img.src=activePreviewUrl;
+  img.onerror=()=>{content.textContent='تعذر عرض الصورة داخل المنصة.';if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}};
+  content.innerHTML='';content.appendChild(img);
+ }catch(err){content.textContent='تعذر فتح الملف: '+(err.message||'خطأ غير معروف');}
+}
+$('fileViewer').addEventListener('click',e=>{if(e.target===$('fileViewer'))closeFileViewer();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fileViewer').classList.contains('hidden'))closeFileViewer();});
+
+async function loadAdminPaymentRequests(){
+ const box=$('adminPaymentRequests');box.textContent='جارٍ تحميل طلبات الدفع...';
+ const {data,error}=await db.from('payment_requests').select('*').eq('status','pending_verification').order('created_at',{ascending:false});
+ if(error){box.textContent='تعذر تحميل طلبات الدفع: '+error.message;return;}
+ box.innerHTML='';
+ if(!data?.length){box.textContent='لا توجد طلبات دفع بانتظار التأكيد.';return;}
+ for(const p of data){
+  const div=document.createElement('div');div.className='application';
+  const title=document.createElement('h3');title.textContent='طلب دفع جديد';
+  const type=p.certificate_type==='ninth'?'التاسع':'البكالوريا';
+  const details=document.createElement('p');
+  details.textContent='الاسم: '+p.full_name+'\nاسم الأم: '+p.mother_name+'\nالشهادة: '+type+'\nتاريخ الميلاد: '+p.birth_date+'\nالهاتف: '+p.phone+'\nالعنوان: '+p.address+'\nالرسوم: '+p.fee_amount+'\nتاريخ الإرسال: '+new Date(p.created_at).toLocaleString('ar')+'\nالحالة: بانتظار تأكيد الدفع';
+  div.append(title,details);
+  const files=[['الهوية الأمامية',p.identity_path],['الهوية الخلفية',p.identity_back_path],['الصورة الشخصية',p.photo_path],['شهادة التعليم الأساسي',p.basic_certificate_path],['إشعار الدفع',p.payment_receipt_path]];
+  for(const [name,path] of files){
+   if(!path)continue;
+   const b=document.createElement('button');b.className='secondary';b.type='button';b.textContent='عرض '+name;
+   b.addEventListener('click',()=>openFileViewer(path,'عرض '+name));div.appendChild(b);
+  }
+  const confirm=document.createElement('button');confirm.textContent='تأكيد وصول المبلغ وإنشاء طلب التسجيل';
+  confirm.onclick=async()=>{
+   if(!confirmPaymentCheck())return;
+   confirm.disabled=true;confirm.textContent='جارٍ التأكيد...';
+   const {data:applicationId,error:rpcError}=await db.rpc('confirm_payment_request',{p_request_id:p.id});
+   if(rpcError){alert('تعذر تأكيد الدفع: '+rpcError.message);confirm.disabled=false;confirm.textContent='تأكيد وصول المبلغ وإنشاء طلب التسجيل';return;}
+   alert('تم تأكيد الدفع وإنشاء طلب التسجيل بنجاح.');
+   await loadAdminPaymentRequests();await loadAdminApplications();
   };
-  content.innerHTML='';
-  content.appendChild(img);
- }catch(err){
-  content.textContent='تعذر فتح الملف: '+(err.message||'خطأ غير معروف');
+  div.appendChild(confirm);box.appendChild(div);
  }
 }
-$('fileViewer').addEventListener('click',e=>{
- if(e.target===$('fileViewer'))closeFileViewer();
-});
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$('fileViewer').classList.contains('hidden'))closeFileViewer();
-});
+function confirmPaymentCheck(){
+ return window.confirm('هل تحققت بنفسك من محفظة شام كاش وتأكدت من وصول المبلغ؟ عند التأكيد سينتقل الطلب إلى قيد التدقيق.');
+}
 
 async function loadAdminApplications(){
  const box=$('adminApplications');box.textContent='جارٍ تحميل الطلبات...';
  const {data,error}=await db.from('applications').select('*').order('created_at',{ascending:false});
  if(error){box.textContent='تعذر تحميل الطلبات: '+error.message;return;}
  box.innerHTML='';
- if(!data?.length){box.textContent='لا توجد طلبات.';return;}
+ if(!data?.length){box.textContent='لا توجد طلبات قيد التدقيق أو سابقة.';return;}
  for(const a of data){
   const div=document.createElement('div');div.className='application';
   const title=document.createElement('h3');title.textContent='طلب رقم '+a.application_no;
   const details=document.createElement('p');
-  details.textContent='الاسم: '+a.full_name+'\nاسم الأم: '+a.mother_name+'\nالشهادة: '+a.certificate_type+'\nالهاتف: '+a.phone+'\nالعنوان: '+a.address+'\nالرسوم: '+a.fee_amount+'\nالحالة: '+a.status;
+  const statusLabels={awaiting_review:'قيد التدقيق',accepted:'مقبول',rejected:'مرفوض'};
+  details.textContent='الاسم: '+a.full_name+'\nاسم الأم: '+a.mother_name+'\nالشهادة: '+(a.certificate_type==='ninth'?'التاسع':'البكالوريا')+'\nالهاتف: '+a.phone+'\nالعنوان: '+a.address+'\nالرسوم: '+a.fee_amount+'\nالحالة: '+(statusLabels[a.status]||a.status);
   div.append(title,details);
   const files=[['الهوية الأمامية',a.identity_path],['الهوية الخلفية',a.identity_back_path],['الصورة الشخصية',a.photo_path],['شهادة التعليم الأساسي',a.basic_certificate_path],['إشعار الدفع',a.payment_receipt_path]];
   for(const [name,path] of files){
    if(!path)continue;
-   const b=document.createElement('button');b.className='secondary';b.textContent='عرض '+name;
-   b.type='button';
-   b.addEventListener('click',()=>openFileViewer(path,'عرض '+name));
-   div.appendChild(b);
+   const b=document.createElement('button');b.className='secondary';b.textContent='عرض '+name;b.type='button';
+   b.addEventListener('click',()=>openFileViewer(path,'عرض '+name));div.appendChild(b);
   }
   const reason=document.createElement('textarea');reason.placeholder='سبب الرفض (عند الرفض)';reason.value=a.rejection_reason||'';
   const actions=document.createElement('div');actions.className='row';
@@ -492,7 +528,7 @@ async function loadAdminApplications(){
   }
   const accept=document.createElement('button');accept.textContent='قبول الطلب';accept.onclick=()=>changeStatus('accepted');
   const reject=document.createElement('button');reject.textContent='رفض الطلب';reject.className='danger';reject.onclick=()=>changeStatus('rejected');
-  const pending=document.createElement('button');pending.textContent='قيد المراجعة';pending.className='secondary';pending.onclick=()=>changeStatus('awaiting_review');
+  const pending=document.createElement('button');pending.textContent='قيد التدقيق';pending.className='secondary';pending.onclick=()=>changeStatus('awaiting_review');
   actions.append(accept,reject,pending);div.append(reason,actions);box.appendChild(div);
  }
 }
