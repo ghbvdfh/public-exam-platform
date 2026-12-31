@@ -36,6 +36,9 @@ footer{text-align:center;padding:25px;color:#667}
 #fileViewer{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:15px}
 #fileViewer .viewer-panel{background:#fff;color:#183047;width:100%;max-width:850px;max-height:92vh;overflow:auto;border-radius:12px;padding:15px}
 #viewerContent img{display:block;margin:12px auto;max-width:100%;max-height:72vh;object-fit:contain}
+.download-link{display:inline-block;background:#16834a;color:white;padding:12px 19px;border-radius:8px;text-decoration:none;font-size:15px;margin:4px;text-align:center}
+.download-link:hover{background:#105e36}
+.download-link[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -159,6 +162,7 @@ footer{text-align:center;padding:25px;color:#667}
   <div class="viewer-panel">
     <div class="row">
       <h3 id="viewerTitle">عرض الملف</h3>
+      <a id="viewerDownload" class="download-link" hidden download>حفظ الصورة</a>
       <button type="button" class="danger" onclick="closeFileViewer()">إغلاق</button>
     </div>
     <div id="viewerContent" style="text-align:center;min-height:200px">جارٍ تحميل الملف...</div>
@@ -353,7 +357,6 @@ $('studentForm').addEventListener('submit',async e=>{
   if(certificate) certificatePath=await uploadFile(certificate,prefix+'/certificate');
   const receiptPath=await uploadFile(receipt,prefix+'/payment');
 
-  // يُحفظ الطلب كاملاً كطلب دفع. قاعدة البيانات تضبط الرسوم والحالة وتربطه بحساب الطالب.
   const record={
    certificate_type:type,
    full_name:fullName,
@@ -442,11 +445,19 @@ async function signedLink(path){
  if(!data?.signedUrl)throw new Error('لم يتم إنشاء رابط الملف');
  return data.signedUrl;
 }
+
 function closeFileViewer(){
  $('fileViewer').classList.add('hidden');
  $('viewerContent').innerHTML='';
- if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}
+ $('viewerDownload').hidden=true;
+ $('viewerDownload').removeAttribute('href');
+ $('viewerDownload').removeAttribute('download');
+ if(activePreviewUrl){
+  URL.revokeObjectURL(activePreviewUrl);
+  activePreviewUrl=null;
+ }
 }
+
 async function openFileViewer(path,name){
  const viewer=$('fileViewer');
  const content=$('viewerContent');
@@ -460,14 +471,39 @@ async function openFileViewer(path,name){
   if(!response.ok)throw new Error('تعذر تنزيل الملف من التخزين (HTTP '+response.status+').');
   const blob=await response.blob();
   if(!blob.type.startsWith('image/'))throw new Error('الملف المحفوظ ليس صورة قابلة للعرض.');
+
   activePreviewUrl=URL.createObjectURL(blob);
-  const img=document.createElement('img');img.alt=name;img.src=activePreviewUrl;
-  img.onerror=()=>{content.textContent='تعذر عرض الصورة داخل المنصة.';if(activePreviewUrl){URL.revokeObjectURL(activePreviewUrl);activePreviewUrl=null;}};
-  content.innerHTML='';content.appendChild(img);
- }catch(err){content.textContent='تعذر فتح الملف: '+(err.message||'خطأ غير معروف');}
+
+  // تجهيز زر حفظ الصورة المفتوحة
+  const download=$('viewerDownload');
+  const extension=blob.type==='image/png'?'png':
+                  blob.type==='image/webp'?'webp':'jpg';
+  const safeName=(name||'document').replace(/[\\/:*?"<>|]/g,'_');
+  download.href=activePreviewUrl;
+  download.download=safeName+'.'+extension;
+  download.hidden=false;
+
+  const img=document.createElement('img');
+  img.alt=name;
+  img.src=activePreviewUrl;
+  img.onerror=()=>{
+   content.textContent='تعذر عرض الصورة داخل المنصة.';
+   $('viewerDownload').hidden=true;
+  };
+  content.innerHTML='';
+  content.appendChild(img);
+ }catch(err){
+  content.textContent='تعذر فتح الملف: '+(err.message||'خطأ غير معروف');
+  $('viewerDownload').hidden=true;
+ }
 }
-$('fileViewer').addEventListener('click',e=>{if(e.target===$('fileViewer'))closeFileViewer();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fileViewer').classList.contains('hidden'))closeFileViewer();});
+
+$('fileViewer').addEventListener('click',e=>{
+ if(e.target===$('fileViewer'))closeFileViewer();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('fileViewer').classList.contains('hidden'))closeFileViewer();
+});
 
 async function loadAdminPaymentRequests(){
  const box=$('adminPaymentRequests');box.textContent='جارٍ تحميل طلبات الدفع...';
